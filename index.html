@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PS Masala Memory</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Trebuchet MS', 'Noto Sans Devanagari', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #3a2214 0%, #23140b 60%, #180d06 100%);
+      color: #F4EBD9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px;
+    }
+    .hidden { display: none !important; }
+    
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      border-radius: 999px;
+      color: #D4A017;
+      border: 1px solid #5B4227;
+      background: rgba(212,160,23,0.08);
+    }
+    h1.title {
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 8px 0 0 0;
+      text-shadow: 0 2px 0 #6b3a1a;
+    }
+    .subtitle { margin-top: 8px; font-size: 15px; color: #C9A97E; }
+    .header { text-align: center; margin-bottom: 24px; }
+    
+    /* level grid */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 480px;
+      padding: 16px;
+      border-radius: 16px;
+      background: linear-gradient(160deg,#2A1A0F,#1C1108);
+      border: 1px solid #4A2E18;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    .level-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #3a2818;
+      background: #2E1B10;
+      color: #5A4531;
+      opacity: 0.6;
+    }
+    .level-btn.unlocked {
+      background: linear-gradient(145deg,#C1440E,#8B2E08);
+      color: #F4EBD9;
+      border-color: #6b1f04;
+      opacity: 1;
+    }
+    .level-btn.done {
+      background: linear-gradient(145deg,#5B7553,#3E5238);
+      border-color: #2E3D28;
+    }
+    .level-btn.unlocked:active { transform: scale(0.95); }
+    .level-btn:disabled { cursor: not-allowed; }
+    
+    .reset-btn {
+      margin-top: 24px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: transparent;
+      border: 1px solid #4A2E18;
+      color: #8a6a48;
+      cursor: pointer;
+    }
+    
+    /* play screen */
+    .back-btn {
+      margin-bottom: 8px;
+      padding: 4px 12px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid #4A2E18;
+      color: #C9A97E;
+      cursor: pointer;
+    }
+    h1.level-title {
+      font-size: 32px;
+      font-weight: 700;
+      margin: 0;
+      text-shadow: 0 2px 0 #6b3a1a;
+    }
+    
+    .stat-bar { display: flex; gap: 12px; margin-bottom: 24px; }
+    .stat-box {
+      padding: 8px 16px;
+      border-radius: 12px;
+      text-align: center;
+      min-width: 84px;
+      background: #2E1B10;
+      border: 1px solid #4A2E18;
+    }
+    .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #A87C4F; }
+    .stat-value { font-size: 20px; font-weight: 700; color: #F4EBD9; }
+    
+    .board {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      width: 100%;
+      max-width: 640px;
+      border-radius: 16px;
+      background: linear-gradient(160deg,#2A1A0F,#1C1108);
+      border: 1px solid #4A2E18;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.4);
+    }
+    .card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      perspective: 600px;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+    .card:focus-visible { outline: 2px solid #D4A017; }
+    .card-inner {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      transition: transform 0.3s;
+      transform-style: preserve-3d;
+    }
+    .card.up .card-inner { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backface-visibility: hidden;
+    }
+    .card-back {
+      background: linear-gradient(145deg,#C1440E,#8B2E08);
+      border: 1px solid #6b1f04;
+      box-shadow: 0 3px 0 #5a1a04;
+      font-size: 22px;
+      color: #F4A97E;
+      opacity: 0.9;
+    }
+    .card-front {
+      transform: rotateY(180deg);
+      flex-direction: column;
+      gap: 2px;
+      background: linear-gradient(145deg,#F4EBD9,#E3D3B0);
+      border: 1px solid #C9A97E;
+    }
+    .card-front .emoji { font-size: 24px; }
+    .card-front .name { font-size: 9px; font-weight: 600; color: #5A3A1A; }
+    .card.matched .card-front {
+      background: linear-gradient(145deg,#5B7553,#3E5238);
+      border: 1px solid #2E3D28;
+    }
+    .card.matched .card-front .name { color: #F4EBD9; }
+    
+    .win-banner { margin-top: 24px; text-align: center; }
+    .win-title { font-size: 24px; font-weight: 700; margin-bottom: 4px; color: #D4A017; }
+    .win-sub { font-size: 14px; margin-bottom: 12px; color: #C9A97E; }
+    .win-actions { display: flex; gap: 12px; justify-content: center; }
+    .pill-btn {
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-outline { background: transparent; border: 1px solid #4A2E18; color: #C9A97E; }
+    .pill-solid { background: #C1440E; border: none; color: #F4EBD9; }
+    
+    .restart-btn {
+      margin-top: 24px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      background: transparent;
+      border: 1px solid #4A2E18;
+      color: #C9A97E;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LEVELS SCREEN -->
+  <div id="screen-levels">
+    <div class="header">
+      <div class="badge">500 दब्बे · Memory Match</div>
+      <h1 class="title">PS Masala Memory</h1>
+      <p class="subtitle">लेवल चुनो और मसाले पहचानो · <span id="completed-count">0</span>/500 पूरे</p>
+    </div>
+    <div class="level-grid" id="level-grid"></div>
+    <button class="reset-btn" id="reset-progress">प्रगति रीसेट करें</button>
+  </div>
+
+  <!-- PLAY SCREEN -->
+  <div id="screen-play" class="hidden">
+    <div class="header">
+      <button class="back-btn" id="back-to-levels">← लेवल लिस्ट</button>
+      <h1 class="level-title">लेवल <span id="level-number">1</span></h1>
+    </div>
+
+    <div class="stat-bar">
+      <div class="stat-box"><div class="stat-label">चालें</div><div class="stat-value" id="stat-moves">0</div></div>
+      <div class="stat-box"><div class="stat-label">समय</div><div class="stat-value" id="stat-time">0:00</div></div>
+      <div class="stat-box"><div class="stat-label">जोड़ियां</div><div class="stat-value" id="stat-pairs">0/0</div></div>
+    </div>
+
+    <div class="board" id="board"></div>
+
+    <div class="win-banner hidden" id="win-banner">
+      <div class="win-title">🎉 लेवल <span id="win-level">1</span> पूरा!</div>
+      <div class="win-sub" id="win-sub"></div>
+      <div class="win-actions">
+        <button class="pill-btn pill-outline" id="replay-btn">फिर से खेलें</button>
+        <button class="pill-btn pill-solid" id="next-level-btn">अगला लेवल →</button>
+      </div>
+    </div>
+
+    <button class="restart-btn" id="restart-btn">रीस्टार्ट</button>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SPICES = [
+    { id: "haldi", emoji: "🟡", name: "हल्दी" },
+    { id: "mirch", emoji: "🌶️", name: "मिर्च" },
+    { id: "elaichi", emoji: "🫘", name: "इलायची" },
+    { id: "lehsun", emoji: "🧄", name: "लहसुन" },
+    { id: "pyaz", emoji: "🧅", name: "प्याज़" },
+    { id: "nimbu", emoji: "🍋", name: "नींबू" },
+    { id: "nariyal", emoji: "🥥", name: "नारियल" },
+    { id: "adrak", emoji: "🫚", name: "अदरक" },
+    { id: "dalchini", emoji: "🟤", name: "दालचीनी" },
+    { id: "kesar", emoji: "🧡", name: "केसर" }
+  ];
+
+  var TOTAL_LEVELS = 500;
+  var STORAGE_KEY = "ps-masala-progress";
+
+  // लेवल 1 से ही 12 बॉक्स (6 जोड़ियां) लोड होंगी
+  function pairsForLevel(level) {
+    return Math.min(6 + Math.floor((level - 1) / 25), 15);
+  }
+
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function buildDeck(level) {
+    var pairs = pairsForLevel(level);
+    var chosen = [];
+    for (var i = 0; i < pairs; i++) chosen.push(SPICES[i % SPICES.length]);
+    var deck = chosen.concat(chosen).map(function (s, i) {
+      return { id: s.id, emoji: s.emoji, name: s.name, key: s.id + "-" + i };
+    });
+    return shuffle(deck);
+  }
+
+  // ---------- sound engine ----------
+  var audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(opts) {
+    var ctx = getCtx();
+    var freq = opts.freq, duration = opts.duration || 0.15, type = opts.type || "sine";
+    var delay = opts.delay || 0, gain = opts.gain !== undefined ? opts.gain : 0.18, glideTo = opts.glideTo || null;
+    var osc = ctx.createOscillator();
+    var gainNode = ctx.createGain();
+    osc.type = type;
+    var start = ctx.currentTime + delay;
+    osc.frequency.setValueAtTime(freq, start);
+    if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, start + duration);
+    gainNode.gain.setValueAtTime(0, start);
+    gainNode.gain.linearRampToValueAtTime(gain, start + 0.01);
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gainNode).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+  var sound = {
+    flip: function () { tone({ freq: 420, duration: 0.09, type: "triangle", gain: 0.14 }); },
+    match: function () {
+      tone({ freq: 523.25, duration: 0.14, type: "sine", gain: 0.2 });
+      tone({ freq: 659.25, duration: 0.18, type: "sine", delay: 0.09, gain: 0.2 });
+      tone({ freq: 783.99, duration: 0.22, type: "sine", delay: 0.18, gain: 0.2 });
+    },
+    mismatch: function () { tone({ freq: 200, duration: 0.22, type: "sawtooth", gain: 0.12, glideTo: 110 }); },
+    win: function () {
+      var notes = [523.25, 587.33, 659.25, 783.99, 987.77];
+      notes.forEach(function (f, i) { tone({ freq: f, duration: 0.25, type: "sine", delay: i * 0.11, gain: 0.2 }); });
+    },
+    click: function () { tone({ freq: 300, duration: 0.06, type: "square", gain: 0.08 }); }
+  };
+
+  // ---------- state ----------
+  var state = {
+    unlockedLevel: 1,
+    completed: [],
+    level: 1,
+    deck: [],
+    flipped: [],
+    matched: [],
+    moves: 0,
+    seconds: 0,
+    running: false,
+    locked: false,
+    timer: null
+  };
+
+  function loadProgress() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var data = JSON.parse(raw);
+        state.unlockedLevel = data.unlockedLevel || 1;
+        state.completed = data.completed || [];
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        unlockedLevel: state.unlockedLevel,
+        completed: state.completed
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  // ---------- DOM refs ----------
+  var screenLevels = document.getElementById("screen-levels");
+  var screenPlay = document.getElementById("screen-play");
+  var levelGrid = document.getElementById("level-grid");
+  var completedCountEl = document.getElementById("completed-count");
+  var resetBtn = document.getElementById("reset-progress");
+  var backBtn = document.getElementById("back-to-levels");
+  var levelNumberEl = document.getElementById("level-number");
+  var statMoves = document.getElementById("stat-moves");
+  var statTime = document.getElementById("stat-time");
+  var statPairs = document.getElementById("stat-pairs");
+  var board = document.getElementById("board");
+  var winBanner = document.getElementById("win-banner");
+  var winLevelEl = document.getElementById("win-level");
+  var winSubEl = document.getElementById("win-sub");
+  var replayBtn = document.getElementById("replay-btn");
+  var nextLevelBtn = document.getElementById("next-level-btn");
+  var restartBtn = document.getElementById("restart-btn");
+
+  function fmtTime(s) {
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
+    return m + ":" + (sec < 10 ? "0" : "") + sec;
+  }
+
+  // ---------- levels screen ----------
+  function renderLevelGrid() {
+    var html = "";
+    for (var lv = 1; lv <= TOTAL_LEVELS; lv++) {
+      var unlocked = lv <= state.unlockedLevel;
+      var done = state.completed.indexOf(lv) !== -1;
+      var cls = "level-btn" + (unlocked ? " unlocked" : "") + (done ? " done" : "");
+      html += '<button class="' + cls + '" data-level="' + lv + '"' + (unlocked ? "" : " disabled") + '>' +
+        (unlocked ? lv : "🔒") + '</button>';
+    }
+    levelGrid.innerHTML = html;
+    completedCountEl.textContent = state.completed.length;
+  }
+
+  levelGrid.addEventListener("click", function (e) {
+    var btn = e.target.closest(".level-btn");
+    if (!btn || btn.disabled) return;
+    var lv = parseInt(btn.getAttribute("data-level"), 10);
+    startLevel(lv);
+  });
+
+  resetBtn.addEventListener("click", function () {
+    if (confirm("क्या आप अपनी प्रोग्रेस रीसेट करना चाहते हैं?")) {
+      state.unlockedLevel = 1;
+      state.completed = [];
+      saveProgress();
+      renderLevelGrid();
+    }
+  });
+
+  backBtn.addEventListener("click", function () {
+    sound.click();
+    stopTimer();
+    screenPlay.classList.add("hidden");
+    screenLevels.classList.remove("hidden");
+    renderLevelGrid();
+  });
+
+  // ---------- play screen ----------
+  function stopTimer() {
+    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+    state.running = false;
+  }
+
+  function startTimer() {
+    if (state.timer) return;
+    state.running = true;
+    state.timer = setInterval(function () {
+      state.seconds++;
+      statTime.textContent = fmtTime(state.seconds);
+    }, 1000);
+  }
+
+  function startLevel(lv) {
+    sound.click();
+    state.level = lv;
+    state.deck = buildDeck(lv);
+    state.flipped = [];
+    state.matched = [];
+    state.moves = 0;
+    state.seconds = 0;
+    state.locked = false;
+    stopTimer();
+
+    levelNumberEl.textContent = lv;
+    statMoves.textContent = "0";
+    statTime.textContent = "0:00";
+    statPairs.textContent = "0/" + (state.deck.length / 2);
+    winBanner.classList.add("hidden");
+
+    renderBoard();
+    screenLevels.classList.add("hidden");
+    screenPlay.classList.remove("hidden");
+  }
+
+  function renderBoard() {
+    var totalCards = state.deck.length;
+    var columns = Math.max(3, Math.min(6, Math.round(Math.sqrt(totalCards))));
+    board.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0,1fr))";
+
+    var html = "";
+    state.deck.forEach(function (card, idx) {
+      html += '<button class="card" data-idx="' + idx + '" aria-label="छिपा हुआ मसाला">' +
+        '<div class="card-inner">' +
+          '<div class="card-face card-back">❁</div>' +
+          '<div class="card-face card-front">' +
+            '<span class="emoji">' + card.emoji + '</span>' +
+            '<span class="name">' + card.name + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</button>';
+    });
+    board.innerHTML = html;
+  }
+
+  function updateCardEl(idx) {
+    var el = board.querySelector('.card[data-idx="' + idx + '"]');
+    if (!el) return;
+    var isUp = state.flipped.indexOf(idx) !== -1 || state.matched.indexOf(idx) !== -1;
+    var isMatched = state.matched.indexOf(idx) !== -1;
+    el.classList.toggle("up", isUp);
+    el.classList.toggle("matched", isMatched);
+  }
+
+  board.addEventListener("click", function (e) {
+    var el = e.target.closest(".card");
+    if (!el) return;
+    var idx = parseInt(el.getAttribute("data-idx"), 10);
+    handleFlip(idx);
+  });
+
+  function handleFlip(idx) {
+    if (state.locked) return;
+    if (state.flipped.indexOf(idx) !== -1 || state.matched.indexOf(idx) !== -1) return;
+    if (!state.running) startTimer();
+
+    sound.flip();
+    state.flipped.push(idx);
+    updateCardEl(idx);
+
+    if (state.flipped.length === 2) {
+      state.locked = true;
+      state.moves++;
+      statMoves.textContent = state.moves;
+      var a = state.flipped[0], b = state.flipped[1];
+
+      if (state.deck[a].id === state.deck[b].id) {
+        setTimeout(function () {
+          sound.match();
+          state.matched.push(a, b);
+          updateCardEl(a); updateCardEl(b);
+          state.flipped = [];
+          state.locked = false;
+          statPairs.textContent = (state.matched.length / 2) + "/" + (state.deck.length / 2);
+          checkWin();
+        }, 450);
+      } else {
+        setTimeout(function () {
+          sound.mismatch();
+          state.flipped = [];
+          state.locked = false;
+          updateCardEl(a); updateCardEl(b);
+        }, 800);
+      }
+    }
+  }
+
+  function checkWin() {
+    if (state.matched.length === state.deck.length && state.deck.length > 0) {
+      stopTimer();
+      sound.win();
+      if (state.completed.indexOf(state.level) === -1) state.completed.push(state.level);
+      state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(state.level + 1, TOTAL_LEVELS));
+      saveProgress();
+
+      winLevelEl.textContent = state.level;
+      winSubEl.textContent = state.moves + " चालों में, " + fmtTime(state.seconds) + " में";
+      nextLevelBtn.style.display = state.level < TOTAL_LEVELS ? "inline-block" : "none";
+      winBanner.classList.remove("hidden");
+    }
+  }
+
+  replayBtn.addEventListener("click", function () { startLevel(state.level); });
+  nextLevelBtn.addEventListener("click", function () { startLevel(state.level + 1); });
+  restartBtn.addEventListener("click", function () { startLevel(state.level); });
+
+  // ---------- init ----------
+  loadProgress();
+  renderLevelGrid();
+})();
+</script>
+</body>
+</html>
